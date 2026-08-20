@@ -1,3 +1,5 @@
+export const COMPILED_AT = "19 ago 2026";
+
 export type CategoryId = "geopolitica" | "economia" | "tecnologia" | "clima";
 
 export interface CategoryMeta {

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useNow, useReveal, useScramble, usePrefersReducedMotion } from "../hooks";
-import { TICKER, SOURCES } from "../data";
+import { TICKER, SOURCES, COMPILED_AT } from "../data";
 
 /* ---------------------------------- Reveal --------------------------------- */
 export function Reveal({
@@ -287,20 +287,25 @@ export function Footer() {
               PULSO<span className="text-signal">.</span>
             </p>
             <p className="mt-3 text-sm leading-relaxed text-fog">
-              Briefing compilado automaticamente a partir de fontes públicas —{" "}
-              {SOURCES.join(", ")}. Cifras e cenários mudam rápido; confira
-              sempre os veículos originais. Conteúdo de síntese, não de
-              reportagem própria.
+              Síntese curada a partir de fontes públicas — {SOURCES.join(", ")}.
+              Cifras e cenários mudam rápido; confira sempre os veículos
+              originais.
             </p>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.18em] text-fog/70">
-              Atualizado às{" "}
-              {now.toLocaleTimeString("pt-BR", {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: "America/Sao_Paulo",
-              })}{" "}
-              · Brasília
-            </p>
+            <div className="mt-4 flex items-start gap-3 border-l-2 border-amber/70 bg-amber/5 px-4 py-3">
+              <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-amber" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M8 5v3.5l2.3 1.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+              <p className="text-xs leading-relaxed text-fog">
+                <span className="font-mono uppercase tracking-[0.14em] text-amber">
+                  Snapshot · {COMPILED_AT}
+                </span>
+                <br />
+                As pautas desta edição são estáticas (compiladas na data acima).
+                Data, relógio de Brasília e edição nº são calculados ao vivo no
+                seu navegador.
+              </p>
+            </div>
           </div>
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-amber">
