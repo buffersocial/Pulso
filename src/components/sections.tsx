@@ -6,6 +6,7 @@ import {
   STATS,
   RADAR,
   type Story,
+  type CategoryId,
 } from "../data";
 import {
   Reveal,
@@ -14,6 +15,14 @@ import {
   ArrowNE,
   Diamond,
 } from "./chrome";
+import {
+  FEED_BADGE,
+  timeAgoPt,
+  truncate,
+  googleNewsUrl,
+  type Article,
+  type FeedStatus,
+} from "../feeds";
 
 /* ------------------------------- Lead story -------------------------------- */
 export function Lead() {
@@ -153,6 +162,12 @@ function StoryRow({
       delay={(index % 2) * 90}
       className={story.wide ? "md:col-span-2" : ""}
     >
+      <a
+        href={googleNewsUrl(story.title)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block h-full"
+      >
       <article
         className={`story-row group relative h-full border border-line-soft border-l-2 bg-ink-2/70 p-6 ${
           story.wide ? "sm:p-8" : ""
@@ -196,6 +211,7 @@ function StoryRow({
           <ArrowNE className="h-4 w-4" />
         </span>
       </article>
+      </a>
     </Reveal>
   );
 }
@@ -359,5 +375,282 @@ export function Radar() {
         ))}
       </div>
     </section>
+  );
+}
+
+/* ============================= LIVE (via RSS) =============================== */
+
+/* ---------------------------- Barra de fontes ------------------------------ */
+export function FeedStatusStrip({
+  feeds,
+  lastUpdated,
+  onRefresh,
+  refreshing,
+}: {
+  feeds: FeedStatus[];
+  lastUpdated: Date | null;
+  onRefresh: () => void;
+  refreshing: boolean;
+}) {
+  return (
+    <div className="border-b border-line-soft bg-ink-2/50">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-3 sm:px-8">
+        <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-fog sm:inline">
+          Sintonia
+        </span>
+        <div className="flex flex-1 items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {feeds.map((f) => (
+            <span
+              key={f.def.id}
+              title={f.state === "fail" ? `${f.def.name} — fora do ar agora` : f.def.name}
+              className={`flex shrink-0 items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${
+                f.state === "ok"
+                  ? "border-mint/40 bg-mint/5 text-mint"
+                  : f.state === "fail"
+                    ? "border-signal/40 bg-signal/5 text-signal/80 line-through decoration-signal/50"
+                    : "border-amber/40 bg-amber/5 text-amber animate-pulse"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  f.state === "ok" ? "bg-mint" : f.state === "fail" ? "bg-signal" : "bg-amber"
+                }`}
+              />
+              {f.def.name}
+              {f.state === "ok" && <span className="text-paper/70">· {f.count}</span>}
+            </span>
+          ))}
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          {lastUpdated && (
+            <span className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-fog md:inline">
+              atualizado {timeAgoPt(lastUpdated)}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="group flex items-center gap-2 border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-paper transition-colors hover:border-mint hover:text-mint disabled:opacity-50"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : "transition-transform duration-500 group-hover:rotate-180"}`}
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3h-3"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {refreshing ? "atualizando" : "atualizar"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------- Manchete ao vivo --------------------------- */
+export function LiveLead({ lead, latest }: { lead: Article; latest: Article[] }) {
+  return (
+    <section className="mx-auto max-w-6xl px-5 pb-4 pt-12 sm:px-8">
+      <div className="grid gap-10 lg:grid-cols-[7fr_5fr] lg:gap-14">
+        <Reveal>
+          <div>
+            <p className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.24em] text-signal">
+              <span className="pulse-dot" />
+              Manchete agora · {lead.feedName}
+            </p>
+            <a
+              href={lead.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group mt-5 block"
+            >
+              <h2 className="font-display text-[clamp(2.2rem,5vw,4.1rem)] font-bold leading-[1.04] tracking-tight">
+                <span className="u-sweep decoration-2 underline-offset-4">
+                  {lead.title}
+                </span>
+              </h2>
+            </a>
+            {lead.desc && (
+              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-paper/85">
+                {truncate(lead.desc, 260)}
+              </p>
+            )}
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <a
+                href={lead.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group/cta flex items-center gap-3 border-2 border-signal bg-signal/10 px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-signal transition-all hover:bg-signal hover:text-ink"
+              >
+                Ler no veículo original
+                <ArrowNE className="h-4 w-4 transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5" />
+              </a>
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-fog">
+                {lead.date ? timeAgoPt(lead.date) : "publicado hoje"} ·{" "}
+                <span className="text-paper/80">{lead.feedName}</span>
+              </span>
+            </div>
+          </div>
+        </Reveal>
+
+        <Reveal delay={150}>
+          <aside className="lg:sticky lg:top-20">
+            <div className="border border-line bg-ink-2/80">
+              <div className="flex items-center justify-between border-b border-line px-5 py-3">
+                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber">
+                  Últimas agora
+                </p>
+                <Diamond className="h-2 w-2 text-amber" />
+              </div>
+              <ol className="divide-y divide-line-soft">
+                {latest.map((a, i) => (
+                  <li key={a.id}>
+                    <a
+                      href={a.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex gap-4 px-5 py-3.5 transition-colors hover:bg-ink-3/50"
+                    >
+                      <span className="w-14 shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-amber">
+                        {timeAgoPt(a.date)}
+                      </span>
+                      <span>
+                        <span className="block text-sm font-medium leading-snug text-paper/90 transition-colors group-hover:text-amber">
+                          {truncate(a.title, 90)}
+                        </span>
+                        <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.14em] text-fog/70">
+                          {a.feedName.split(" · ")[0]}
+                        </span>
+                      </span>
+                      {i === 0 && (
+                        <ArrowNE className="ml-auto mt-1 h-3.5 w-3.5 shrink-0 text-amber opacity-0 transition-opacity group-hover:opacity-100" />
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </aside>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------- Grade ao vivo ------------------------------ */
+function LiveCard({ a, index }: { a: Article; index: number }) {
+  const cat = CATEGORIES.find((c) => c.id === a.category)!;
+  return (
+    <Reveal delay={(index % 2) * 90}>
+      <a
+        href={a.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block h-full"
+      >
+        <article
+          className="story-row group relative h-full border border-line-soft border-l-2 bg-ink-2/70 p-6"
+          style={{ borderLeftColor: cat.cssVar }}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span
+              className={`border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${FEED_BADGE[a.feedId] ?? "border-line text-fog"}`}
+            >
+              {a.feedName.split(" · ")[0]}
+            </span>
+            <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.14em] text-fog/70">
+              {timeAgoPt(a.date)}
+            </span>
+          </div>
+          <h3 className="mt-4 font-display text-xl font-semibold leading-snug tracking-tight">
+            <span className="u-sweep">{a.title}</span>
+          </h3>
+          {a.desc && (
+            <p className="mt-3 text-sm leading-relaxed text-fog">
+              {truncate(a.desc, 170)}
+            </p>
+          )}
+          <span className={`row-arrow absolute bottom-5 right-5 ${cat.accent}`}>
+            <ArrowNE className="h-4 w-4" />
+          </span>
+        </article>
+      </a>
+    </Reveal>
+  );
+}
+
+export function LiveGrid({ articles }: { articles: Article[] }) {
+  return (
+    <div className="mx-auto max-w-6xl px-5 pb-8 sm:px-8">
+      {CATEGORIES.map((cat) => {
+        const items = articles
+          .filter((a) => a.category === (cat.id as CategoryId))
+          .slice(0, 6);
+        return (
+          <section key={cat.id} id={cat.id} className="pt-14">
+            <SectionHead
+              no={cat.no}
+              title={cat.title}
+              note={`${items.length} manchetes capturadas dos feeds · últimas primeiro`}
+              accent={cat.accent}
+            />
+            {items.length === 0 ? (
+              <p className="border border-dashed border-line px-5 py-8 text-center font-mono text-xs uppercase tracking-[0.16em] text-fog">
+                Nenhuma manchete desta seção nos feeds conectados agora
+              </p>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {items.map((a, i) => (
+                  <LiveCard key={a.id} a={a} index={i} />
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/* -------------------------------- Skeletons --------------------------------- */
+export function LoadingSkeleton() {
+  return (
+    <div className="mx-auto max-w-6xl px-5 pt-12 sm:px-8" aria-hidden="true">
+      <div className="grid gap-10 lg:grid-cols-[7fr_5fr] lg:gap-14">
+        <div>
+          <div className="h-3 w-56 animate-pulse bg-ink-3" />
+          <div className="mt-6 space-y-3">
+            <div className="h-12 w-full animate-pulse bg-ink-3" />
+            <div className="h-12 w-4/5 animate-pulse bg-ink-3" />
+            <div className="h-12 w-3/5 animate-pulse bg-ink-3" />
+          </div>
+          <div className="mt-6 space-y-2">
+            <div className="h-4 w-full animate-pulse bg-ink-3/70" />
+            <div className="h-4 w-5/6 animate-pulse bg-ink-3/70" />
+          </div>
+        </div>
+        <div className="space-y-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-16 animate-pulse bg-ink-3/70" />
+          ))}
+        </div>
+      </div>
+      <div className="mt-16 grid gap-4 md:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-40 animate-pulse bg-ink-3/60" />
+        ))}
+      </div>
+      <p className="mt-10 text-center font-mono text-[11px] uppercase tracking-[0.22em] text-fog">
+        Sintonizando 10 veículos via RSS público…
+      </p>
+    </div>
   );
 }

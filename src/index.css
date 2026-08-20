@@ -260,4 +260,8 @@ a:hover .u-sweep {
     opacity: 1;
     transform: none;
   }
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
 }

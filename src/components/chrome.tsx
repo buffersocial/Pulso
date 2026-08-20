@@ -167,8 +167,14 @@ export function Gauge({ value }: { value: number }) {
 }
 
 /* ---------------------------------- Ticker --------------------------------- */
-export function Ticker() {
-  const items = [...TICKER, ...TICKER];
+export interface TickerItem {
+  label: string;
+  href?: string;
+}
+
+export function Ticker({ items: rawItems }: { items?: TickerItem[] }) {
+  const items: TickerItem[] = rawItems ?? TICKER.map((t) => ({ label: t }));
+  const doubled = [...items, ...items];
   return (
     <div className="ticker sticky top-0 z-50 border-b border-line bg-ink-2/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center">
@@ -180,13 +186,25 @@ export function Ticker() {
         </div>
         <div className="relative flex-1 overflow-hidden py-2.5">
           <div className="ticker-track items-center">
-            {items.map((t, i) => (
+            {doubled.map((t, i) => (
               <span
                 key={i}
-                aria-hidden={i >= TICKER.length}
+                aria-hidden={i >= items.length}
                 className="flex items-center whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.14em] text-paper/85"
               >
-                <span className="px-5">{t}</span>
+                {t.href ? (
+                  <a
+                    href={t.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={i >= items.length ? -1 : 0}
+                    className="px-5 transition-colors hover:text-amber"
+                  >
+                    {t.label}
+                  </a>
+                ) : (
+                  <span className="px-5">{t.label}</span>
+                )}
                 <Diamond className="h-1.5 w-1.5 text-amber" />
               </span>
             ))}
@@ -200,7 +218,17 @@ export function Ticker() {
 }
 
 /* --------------------------------- Masthead -------------------------------- */
-export function Masthead() {
+export type LiveMode = "loading" | "live" | "fallback";
+
+export function Masthead({
+  mode,
+  sourcesOnline,
+  sourcesTotal,
+}: {
+  mode: LiveMode;
+  sourcesOnline: number;
+  sourcesTotal: number;
+}) {
   const now = useNow(1000);
   const title = useScramble("PULSO");
   const edition = Math.floor(Date.now() / 86400000).toLocaleString("pt-BR");
@@ -255,15 +283,28 @@ export function Masthead() {
               <div className="hidden h-12 w-px bg-line sm:block" />
               <div className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.18em] text-fog">
                 <p>
-                  Foco do dia ·{" "}
-                  <span className="text-signal">guerra no Irã & petróleo</span>
+                  Leitura ·{" "}
+                  <span className="text-paper">RSS público, sem API</span>
                 </p>
                 <p>
-                  Fontes · <span className="text-paper">{SOURCES.length} veículos</span>
+                  Fontes ·{" "}
+                  <span className="text-paper">
+                    {mode === "live"
+                      ? `${sourcesOnline}/${sourcesTotal} online`
+                      : `${sourcesTotal} veículos`}
+                  </span>
                 </p>
                 <p className="flex items-center gap-2 pt-1">
                   <span className="pulse-dot" />
-                  <span className="text-mint">cobertura em tempo real</span>
+                  {mode === "live" && (
+                    <span className="text-mint">ao vivo · atualização 5 min</span>
+                  )}
+                  {mode === "loading" && (
+                    <span className="text-amber">conectando às fontes…</span>
+                  )}
+                  {mode === "fallback" && (
+                    <span className="text-signal">offline · snapshot editorial</span>
+                  )}
                 </p>
               </div>
             </div>
@@ -275,7 +316,13 @@ export function Masthead() {
 }
 
 /* ---------------------------------- Footer --------------------------------- */
-export function Footer() {
+export function Footer({
+  mode,
+  feedsOnline,
+}: {
+  mode: LiveMode;
+  feedsOnline: string[];
+}) {
   const prm = usePrefersReducedMotion();
   const now = useNow(30000);
   return (
@@ -287,25 +334,41 @@ export function Footer() {
               PULSO<span className="text-signal">.</span>
             </p>
             <p className="mt-3 text-sm leading-relaxed text-fog">
-              Síntese curada a partir de fontes públicas — {SOURCES.join(", ")}.
-              Cifras e cenários mudam rápido; confira sempre os veículos
-              originais.
+              Agregador que lê os feeds RSS públicos dos veículos direto no seu
+              navegador — sem API, sem chave, sem servidor próprio. Cifras e
+              cenários mudam rápido; confira sempre os originais.
             </p>
-            <div className="mt-4 flex items-start gap-3 border-l-2 border-amber/70 bg-amber/5 px-4 py-3">
-              <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-amber" fill="none" aria-hidden="true">
-                <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M8 5v3.5l2.3 1.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
-              <p className="text-xs leading-relaxed text-fog">
-                <span className="font-mono uppercase tracking-[0.14em] text-amber">
-                  Snapshot · {COMPILED_AT}
-                </span>
-                <br />
-                As pautas desta edição são estáticas (compiladas na data acima).
-                Data, relógio de Brasília e edição nº são calculados ao vivo no
-                seu navegador.
-              </p>
-            </div>
+            {mode === "fallback" ? (
+              <div className="mt-4 flex items-start gap-3 border-l-2 border-amber/70 bg-amber/5 px-4 py-3">
+                <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-amber" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M8 5v3.5l2.3 1.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+                <p className="text-xs leading-relaxed text-fog">
+                  <span className="font-mono uppercase tracking-[0.14em] text-amber">
+                    Snapshot · {COMPILED_AT}
+                  </span>
+                  <br />
+                  Não foi possível conectar aos feeds agora (rede ou bloqueio
+                  CORS). Exibindo a edição compilada na data acima — tente
+                  recarregar a página.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-4 flex items-start gap-3 border-l-2 border-mint/70 bg-mint/5 px-4 py-3">
+                <span className="pulse-dot mt-1.5" />
+                <p className="text-xs leading-relaxed text-fog">
+                  <span className="font-mono uppercase tracking-[0.14em] text-mint">
+                    Conectado via RSS
+                  </span>
+                  <br />
+                  {feedsOnline.length > 0
+                    ? `Online agora: ${feedsOnline.join(", ")}.`
+                    : "Sintonizando veículos…"}{" "}
+                  Atualização automática a cada 5 minutos.
+                </p>
+              </div>
+            )}
           </div>
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-amber">
